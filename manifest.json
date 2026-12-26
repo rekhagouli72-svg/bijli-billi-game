@@ -1,0 +1,20 @@
+{
+  "name": "Bijli Billi — Neon Dash",
+  "short_name": "Bijli Billi",
+  "description": "चमकते सितारे पकड़ो, लाल रोबोट से बचो और हाई स्कोर बनाओ।",
+  "start_url": "/bijli-billi-game/",
+  "scope": "/bijli-billi-game/",
+  "display": "standalone",
+  "background_color": "#0b1026",
+  "theme_color": "#0b1026",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
+
