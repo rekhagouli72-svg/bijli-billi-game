@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Bijli Billi — Neon Dash</title>
+<style>
+  *{box-sizing:border-box} html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#090d20;color:#fff;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+  body{display:grid;place-items:center;background:radial-gradient(circle at 50% 15%,#20295a 0,#090d20 60%)}
+  #wrap{width:min(100vw,520px);height:min(100dvh,900px);position:relative;display:flex;flex-direction:column;padding:12px;gap:10px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:4px 6px}
+  h1{font-size:clamp(18px,5vw,25px);margin:0;letter-spacing:.5px}.sub{font-size:11px;color:#9eaddb}
+  .pill{background:#172044;border:1px solid #354477;padding:7px 12px;border-radius:99px;font-weight:800;font-size:14px}
+  #game{width:100%;flex:1;min-height:0;border:2px solid #384b87;border-radius:22px;background:#0b1230;box-shadow:0 0 35px #536dff35;touch-action:none}
+  #bottom{display:flex;justify-content:space-between;align-items:center;gap:10px;color:#aeb9e8;font-size:12px;padding:0 5px}
+  button{border:0;border-radius:14px;padding:11px 16px;background:linear-gradient(135deg,#8d5bff,#35d7e8);color:#071026;font-weight:900;font-size:14px;cursor:pointer}
+  #overlay{position:absolute;inset:0;display:grid;place-items:center;background:#05091bcc;border-radius:22px;text-align:center;padding:25px}
+  #panel{max-width:310px}#panel h2{font-size:30px;margin:0 0 8px}#panel p{color:#c3cbed;line-height:1.5;font-size:14px}
+  .hidden{display:none!important}.big{font-size:48px;margin-bottom:4px}
+  .controls{display:flex;gap:10px}.controls button{min-width:58px;font-size:20px;padding:9px 15px;background:#202d5a;color:white;border:1px solid #5265a5}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <header><div><h1>⚡ Bijli Billi</h1><div class="sub">NEON DASH • एक छोटा सा मज़ेदार गेम</div></div><div class="pill">⭐ <span id="score">0</span></div></header>
+  <div style="position:relative;flex:1;min-height:0">
+    <canvas id="game"></canvas>
+    <div id="overlay"><div id="panel"><div class="big">🐱⚡</div><h2>Bijli Billi!</h2><p>चमकते सितारे पकड़ो, लाल रोबोट से बचो और हाई स्कोर बनाओ। बिल्ली को चलाने के लिए स्क्रीन पर टच/ड्रैग करो या ← → दबाओ।</p><button id="start">खेल शुरू करो ▶</button></div></div>
+  </div>
+  <div id="bottom"><span>⭐ सितारे पकड़ो · 🤖 रोबोट से बचो</span><div class="controls"><button id="left" aria-label="बाएँ">◀</button><button id="right" aria-label="दाएँ">▶</button></div></div>
+</div>
+<script>
+(()=>{
+ const canvas=document.getElementById('game'),ctx=canvas.getContext('2d'),scoreEl=document.getElementById('score'),overlay=document.getElementById('overlay'),panel=document.getElementById('panel');
+ let w=0,h=0,dpr=1,player,items,score,frame,running=false,over=false,keys={},last=0,spawn=0,best=0;
+ try{best=+(localStorage.getItem('bijliBest')||0)}catch(e){}
+ function resize(){const r=canvas.getBoundingClientRect();dpr=Math.min(devicePixelRatio||1,2);w=r.width;h=r.height;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(player)player.y=h-65}
+ new ResizeObserver(resize).observe(canvas);resize();
+ function reset(){score=0;frame=0;spawn=0;items=[];player={x:w/2,y:h-65,r:19};scoreEl.textContent='0'}
+ function start(){reset();running=true;over=false;overlay.classList.add('hidden');last=performance.now();requestAnimationFrame(loop)}
+ function end(){running=false;over=true;if(score>best){best=score;try{localStorage.setItem('bijliBest',best)}catch(e){}}
+  panel.innerHTML=`<div class="big">🐱✨</div><h2>गेम ओवर!</h2><p>तुम्हारा स्कोर: <b>${score}</b><br>सबसे अच्छा स्कोर: <b>${best}</b><br><br>एक और राउंड खेलोगे?</p><button id="again">फिर से खेलो ↻</button>`;
+  overlay.classList.remove('hidden');document.getElementById('again').onclick=start;
+ }
+ function spawnItem(){let star=Math.random()<.68;items.push({x:25+Math.random()*(w-50),y:-25,r:star?11:15,type:star?'star':'bot',speed:2.5+Math.min(score*.025,3)+Math.random()*1.2,spin:Math.random()*6})}
+ function drawBg(){ctx.fillStyle='#0b1230';ctx.fillRect(0,0,w,h);for(let i=0;i<36;i++){let x=(i*83+frame*.18)%w,y=(i*137+frame*.65)%h;ctx.fillStyle=i%3?'#6478bb55':'#9ceeff88';ctx.fillRect(x,y,2,2)}}
+ function drawPlayer(){ctx.save();ctx.translate(player.x,player.y);ctx.shadowColor='#62f5ff';ctx.shadowBlur=20;ctx.fillStyle='#7deaff';ctx.beginPath();ctx.arc(0,0,18,0,Math.PI*2);ctx.fill();ctx.shadowBlur=0;
+  ctx.fillStyle='#24305f';ctx.beginPath();ctx.moveTo(-14,-10);ctx.lineTo(-12,-27);ctx.lineTo(0,-16);ctx.lineTo(12,-27);ctx.lineTo(14,-10);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#101936';ctx.beginPath();ctx.arc(-6,-2,2.4,0,7);ctx.arc(6,-2,2.4,0,7);ctx.fill();ctx.strokeStyle='#24305f';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,5,5,.2,2.9);ctx.stroke();ctx.restore()}
+ function drawItem(o){ctx.save();ctx.translate(o.x,o.y);if(o.type==='star'){ctx.rotate(o.spin);ctx.shadowColor='#ffe56b';ctx.shadowBlur=16;ctx.fillStyle='#ffdf55';ctx.beginPath();for(let i=0;i<10;i++){let a=-Math.PI/2+i*Math.PI/5,r=i%2?5:12;ctx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}ctx.closePath();ctx.fill()}else{ctx.shadowColor='#ff456d';ctx.shadowBlur=12;ctx.fillStyle='#ff526e';ctx.beginPath();ctx.roundRect(-13,-13,26,26,7);ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#40152f';ctx.fillRect(-8,-4,5,4);ctx.fillRect(3,-4,5,4);ctx.strokeStyle='#40152f';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-6,6);ctx.lineTo(6,6);ctx.stroke()}ctx.restore()}
+ function loop(now){if(!running)return;let dt=Math.min((now-last)/16.67,2);last=now;frame+=dt;spawn+=dt;
+  if(spawn>Math.max(23,48-score*.18)){spawn=0;spawnItem()}
+  if(keys.ArrowLeft||keys.a)player.x-=5*dt;if(keys.ArrowRight||keys.d)player.x+=5*dt;player.x=Math.max(22,Math.min(w-22,player.x));
+  drawBg();for(let i=items.length-1;i>=0;i--){let o=items[i];o.y+=o.speed*dt;o.spin+=.045*dt;drawItem(o);let dx=o.x-player.x,dy=o.y-player.y;if(Math.hypot(dx,dy)<o.r+14){if(o.type==='star'){score++;scoreEl.textContent=score;items.splice(i,1);continue}else{end();return}}if(o.y>h+30)items.splice(i,1)}
+  drawPlayer();requestAnimationFrame(loop)
+ }
+ function moveTo(e){if(!running)return;const r=canvas.getBoundingClientRect();player.x=Math.max(22,Math.min(w-22,e.clientX-r.left))}
+ canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);moveTo(e)});canvas.addEventListener('pointermove',e=>{if(e.buttons||e.pointerType==='touch')moveTo(e)});
+ window.addEventListener('keydown',e=>{if(['ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();keys[e.key]=true});window.addEventListener('keyup',e=>keys[e.key]=false);
+ function hold(id,key){let b=document.getElementById(id);b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[key]=false))}
+ hold('left','ArrowLeft');hold('right','ArrowRight');document.getElementById('start').onclick=start;
+})();
+</script>
+</body>
+</html>
