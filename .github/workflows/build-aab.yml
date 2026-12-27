@@ -7,29 +7,36 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
-          distribution: temurin
-          java-version: "17"
+          node-version: '20'
 
-      - uses: actions/setup-node@v4
+      - name: Setup Java
+        uses: actions/setup-java@v4
         with:
-          node-version: "20"
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Install Bubblewrap
-        run: npm i -g @bubblewrap/cli
+        run: npm install -g @bubblewrap/cli
 
-      - name: Init TWA project
+      - name: Generate keystore and init TWA
         run: |
           mkdir -p twa && cd twa
-          bubblewrap init --manifest=https://rekhagouli72-svg.github.io/bijli-billi-game/manifest.json --no-splash --yes
+          keytool -genkeypair -v -keystore android.keystore \
+            -alias bijli -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass android123 -keypass android123 \
+            -dname "CN=Bijli Billi, OU=Game, O=Indie, L=Bidar, S=KA, C=IN"
+          bubblewrap init --manifest=https://rekhagouli72-svg.github.io/bijli-billi-game/manifest.json --directory=.
 
       - name: Build release AAB
         run: |
           cd twa
-          bubblewrap build --skipPwaValidation
+          bubblewrap build
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
